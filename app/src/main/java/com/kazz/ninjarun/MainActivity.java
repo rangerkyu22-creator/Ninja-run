@@ -532,5 +532,550 @@ public class MainActivity extends Activity {
         void heart(Canvas c, float cx, float cy, float s, int col) {
             p.setStyle(Paint.Style.FILL);
             p.setColor(col);
-            c.drawCircle(cx - 0.25f * s, cy - 0.15f * s, 0.3f * s, p);
+            c.drawCircle(cx - 0.25f * s, cy - 0.15f * s, 0.3f * s, p);c.drawCircle(cx + 0.25f * s, cy - 0.15f * s, 0.3f * s, p);
+            path.reset();
+            path.moveTo(cx - 0.52f * s, cy - 0.02f * s);
+            path.lineTo(cx + 0.52f * s, cy - 0.02f * s);
+            path.lineTo(cx, cy + 0.62f * s);
+            path.close();
+            c.drawPath(path, p);
+        }
+
+        void ridge(Canvas c, float off, float amp, float freq, int col) {
+            path.reset();
+            path.moveTo(0, groundY);
+            for (float x = 0; x <= W + u; x += u * 0.8f) {
+                float wx = x + off;
+                float yy = groundY - u * (amp + 0.9f * (float) Math.sin(wx / (u * freq))
+                        + 0.5f * (float) Math.sin(wx / (u * freq * 0.43f)));
+                path.lineTo(x, yy);
+            }
+            path.lineTo(W + u, groundY);
+            path.close();
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(col);
+            c.drawPath(path, p);
+        }
+
+        void drawBg(Canvas c, float sc) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFF0F1630);
+            c.drawRect(0, 0, W, H, p);
+            p.setColor(0xFF18234A);
+            c.drawRect(0, H * 0.32f, W, groundY, p);
+            p.setColor(0xFF22305E);
+            c.drawRect(0, H * 0.5f, W, groundY, p);
+            p.setColor(0xFFFFFFFF);
+            for (int i = 0; i < stX.length; i++) {
+                float tw = 0.5f + 0.5f * (float) Math.sin(t * 2f + i);
+                p.setAlpha((int) (120 + 100 * tw));
+                float s = u * 0.05f;
+                c.drawRect(stX[i], stY[i], stX[i] + s, stY[i] + s, p);
+            }
+            p.setAlpha(255);
+            p.setColor(0xFFF2E9C9);
+            c.drawCircle(W * 0.82f, H * 0.17f, u * 0.95f, p);
+            p.setColor(0xFF0F1630);
+            c.drawCircle(W * 0.82f + u * 0.4f, H * 0.17f - u * 0.15f, u * 0.85f, p);
+
+            ridge(c, sc * 0.05f, 2.4f, 3.3f, 0xFF1B2A58);
+            ridge(c, sc * 0.12f, 1.4f, 2.1f, 0xFF15204A);
+
+            float sp3 = u * 3.4f;
+            float shift = sc * 0.35f;
+            float o = shift % sp3;
+            int base = (int) Math.floor(shift / sp3);
+            p.setColor(0xFF0D1830);
+            for (int i = -1; i * sp3 - o < W + sp3; i++) {
+                float x = i * sp3 - o;
+                int n = base + i;
+                int v = ((n * 7) % 3 + 3) % 3;
+                float h = u * (2.2f + 0.5f * v);
+                c.drawRect(x - 0.08f * u, groundY - 0.6f * u, x + 0.08f * u, groundY, p);
+                for (int j = 0; j < 3; j++) {
+                    float yb = groundY - 0.5f * u - j * h * 0.28f;
+                    float half = u * (0.75f - 0.18f * j);
+                    path.reset();
+                    path.moveTo(x - half, yb);
+                    path.lineTo(x, yb - h * 0.4f);
+                    path.lineTo(x + half, yb);
+                    path.close();
+                    c.drawPath(path, p);
+                }
+            }
+
+            p.setColor(0xFF4A3326);
+            c.drawRect(0, groundY, W, H, p);
+            p.setColor(0xFF3A281D);
+            float off = sc % (u * 2.5f);
+            for (float x = -off; x < W; x += u * 2.5f) {
+                c.drawRect(x, groundY + u * 0.7f, x + u * 1.2f, groundY + u * 0.85f, p);
+                c.drawRect(x + u * 0.6f, groundY + u * 1.3f, x + u * 1.6f, groundY + u * 1.45f, p);
+            }
+            p.setColor(0xFF2F6B3A);
+            c.drawRect(0, groundY, W, groundY + u * 0.2f, p);
+
+            if (phase == PH_PLAY) {
+                for (int i = 0; i < obs.size(); i++) {
+                    Ob q = obs.get(i);
+                    if (q.type != 4) continue;
+                    p.setColor(0xFF05070F);
+                    c.drawRect(q.x, groundY, q.x + q.w, H, p);
+                    p.setColor(0xFFE65100);
+                    c.drawRect(q.x, H - u * 0.5f, q.x + q.w, H, p);
+                    p.setColor(0xFFFFB300);
+                    c.drawRect(q.x, H - u * 0.5f, q.x + q.w, H - u * 0.38f, p);
+                }
+            }
+        }
+
+        void star(Canvas c, float cx, float cy, float r, int col, float ang) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(col);
+            path.reset();
+            for (int i = 0; i < 8; i++) {
+                double a = i * Math.PI / 4.0 + ang;
+                float rr = (i % 2 == 0) ? r : r * 0.32f;
+                float x = cx + (float) Math.cos(a) * rr;
+                float y = cy + (float) Math.sin(a) * rr;
+                if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+            }
+            path.close();
+            c.drawPath(path, p);
+            p.setColor(0xFF222222);
+            c.drawCircle(cx, cy, r * 0.14f, p);
+        }
+
+        void drawOb(Canvas c, Ob o) {
+            p.setStyle(Paint.Style.FILL);
+            switch (o.type) {
+                case 0: {
+                    int k = Math.max(1, Math.round(o.w / (0.8f * u)));
+                    float sw = o.w / k;
+                    for (int i = 0; i < k; i++) {
+                        float x0 = o.x + i * sw;
+                        p.setColor(0xFFC9CED6);
+                        path.reset();
+                        path.moveTo(x0, groundY);
+                        path.lineTo(x0 + sw / 2f, o.y);
+                        path.lineTo(x0 + sw, groundY);
+                        path.close();
+                        c.drawPath(path, p);
+                        p.setColor(0xFFF1F4F8);
+                        path.reset();
+                        path.moveTo(x0, groundY);
+                        path.lineTo(x0 + sw / 2f, o.y);
+                        path.lineTo(x0 + sw / 2f, groundY);
+                        path.close();
+                        c.drawPath(path, p);
+                    }
+                    break;
+                }
+                case 1: {
+                    p.setColor(0xFF8A5A3A);
+                    c.drawRect(o.x, o.y, o.x + o.w, o.y + o.h, p);
+                    p.setColor(0xFF6B4429);
+                    for (float yy = o.y + 0.45f * u; yy < o.y + o.h - 0.1f * u; yy += 0.45f * u) {
+                        c.drawRect(o.x, yy, o.x + o.w, yy + 0.06f * u, p);
+                    }
+                    p.setColor(0xFF5A3720);
+                    c.drawRect(o.x, o.y, o.x + 0.1f * u, o.y + o.h, p);
+                    c.drawRect(o.x + o.w - 0.1f * u, o.y, o.x + o.w, o.y + o.h, p);
+                    p.setColor(0xFFC9B79C);
+                    c.drawCircle(o.x + 0.25f * u, o.y + 0.2f * u, 0.05f * u, p);
+                    c.drawCircle(o.x + o.w - 0.25f * u, o.y + 0.2f * u, 0.05f * u, p);
+                    break;
+                }
+                case 2: {
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(0.08f * u);
+                    p.setColor(0xFF9AA0A6);
+                    c.drawLine(o.x + 0.4f * u, 0, o.x + 0.4f * u, o.y + 0.1f * u, p);
+                    c.drawLine(o.x + o.w - 0.4f * u, 0, o.x + o.w - 0.4f * u, o.y + 0.1f * u, p);
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(0xFF7B4A2A);
+                    rf.set(o.x, o.y, o.x + o.w, o.y + o.h);
+                    c.drawRoundRect(rf, 0.25f * u, 0.25f * u, p);
+                    p.setColor(0xFF5E3820);
+                    c.drawRect(o.x + 0.4f * u, o.y + 0.18f * u, o.x + o.w - 0.4f * u, o.y + 0.24f * u, p);
+                    p.setColor(0xFFB98A5A);
+                    c.drawCircle(o.x + 0.3f * u, o.y + o.h / 2f, 0.2f * u, p);
+                    c.drawCircle(o.x + o.w - 0.3f * u, o.y + o.h / 2f, 0.2f * u, p);
+                    break;
+                }
+                case 3:
+                case 6: {
+                    float cx = o.x + o.w / 2f, cy = o.y + o.h / 2f, r = o.w / 2f;
+                    p.setColor(0x44FFFFFF);
+                    c.drawRect(cx + r, cy - 0.04f * u, cx + r + 1.4f * u, cy + 0.04f * u, p);
+                    star(c, cx, cy, r, o.type == 3 ? 0xFFD7DCE3 : 0xFFFF7043, -t * 14f);
+                    break;
+                }
+                case 5: {
+                    float cx = o.x + o.w / 2f, cy = o.y + o.h / 2f, rr = o.w / 2f;
+                    p.setColor(0xFFB0B6BF);
+                    path.reset();
+                    int n = 12;
+                    for (int i = 0; i < n * 2; i++) {
+                        double a = i * Math.PI / n - t * 9.0;
+                        float r2 = (i % 2 == 0) ? rr : rr * 0.82f;
+                        float x = cx + (float) Math.cos(a) * r2;
+                        float y = cy + (float) Math.sin(a) * r2;
+                        if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+                    }
+                    path.close();
+                    c.drawPath(path, p);
+                    p.setColor(0xFF7C838D);
+                    c.drawCircle(cx, cy, rr * 0.5f, p);
+                    p.setColor(0xFF3A3F47);
+                    c.drawCircle(cx, cy, rr * 0.15f, p);
+                    break;
+                }
+                case 9: {
+                    float cx = o.x + o.w / 2f, cy = o.y + o.h / 2f, r = o.w / 2f;
+                    float rw = r * (0.2f + 0.8f * Math.abs((float) Math.cos(t * 6f + o.x * 0.01f)));
+                    p.setColor(0xFFFFC107);
+                    rf.set(cx - rw, cy - r, cx + rw, cy + r);
+                    c.drawOval(rf, p);
+                    p.setColor(0xFFFFE082);
+                    rf.set(cx - rw * 0.55f, cy - r * 0.6f, cx + rw * 0.55f, cy + r * 0.6f);
+                    c.drawOval(rf, p);
+                    break;
+                }
+                default:
+                    break;
+            }
+        }
+
+        void limb(Canvas c, float x0, float y0, float a1, float l1, float a2, float l2,
+                  float wd, int col, int endCol, float endR) {
+            float jx = x0 + (float) Math.sin(a1) * l1;
+            float jy = y0 + (float) Math.cos(a1) * l1;
+            float ex = jx + (float) Math.sin(a2) * l2;
+            float ey = jy + (float) Math.cos(a2) * l2;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(wd);
+            p.setColor(col);
+            c.drawLine(x0, y0, jx, jy, p);
+            c.drawLine(jx, jy, ex, ey, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(endCol);
+            c.drawCircle(ex, ey, endR, p);
+        }
+
+        void drawHuman(Canvas c, float cx, float footY, float k, float ph, int state, int si, float shY) {
+            float hx = cx, hy;
+            if (state == 2) hy = footY - 0.28f * k;
+            else if (state == 1) hy = footY - 0.95f * k;
+            else hy = footY - 0.92f * k + (float) Math.abs(Math.sin(ph)) * 0.05f * k;
+            int shirt = SHIRT[si], pants = PANTS[si], band = BAND[si];
+
+            if (state != 2) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0x55000000);
+                rf.set(cx - 0.55f * k, shY - 0.06f * k, cx + 0.55f * k, shY + 0.08f * k);
+                c.drawOval(rf, p);
+            }
+
+            float la1, la2, lb1, lb2, aa1, aa2, ab1, ab2;
+            if (state == 0) {
+                float s1 = (float) Math.sin(ph), s2 = (float) Math.sin(ph + Math.PI);
+                float c1 = (float) Math.cos(ph), c2 = (float) Math.cos(ph + Math.PI);
+                la1 = s1 * 0.95f; la2 = la1 - (0.3f + 0.9f * Math.max(0f, c1));
+                lb1 = s2 * 0.95f; lb2 = lb1 - (0.3f + 0.9f * Math.max(0f, c2));
+                aa1 = -s1 * 0.85f; aa2 = aa1 + 1.1f;
+                ab1 = -s2 * 0.85f; ab2 = ab1 + 1.1f;
+            } else if (state == 1) {
+                la1 = 1.0f; la2 = -0.5f; lb1 = -0.4f; lb2 = -0.9f;
+                aa1 = 2.4f; aa2 = 2.7f; ab1 = 1.9f; ab2 = 2.3f;
+            } else {
+                la1 = 0.1f; la2 = 0f; lb1 = 0.2f; lb2 = 0.1f;
+                aa1 = 0.5f; aa2 = 1.0f; ab1 = 0.3f; ab2 = 0.8f;
+            }
+
+            c.save();
+            if (state == 2) c.rotate(-78f, hx, hy);
+            float sx = hx + 0.06f * k, sy = hy - 0.7f * k;
+
+            limb(c, sx, sy, ab1, 0.4f * k, ab2, 0.4f * k, 0.16f * k, SKINTONE, SKINTONE, 0.1f * k);
+            limb(c, hx, hy, lb1, 0.5f * k, lb2, 0.5f * k, 0.22f * k, pants, 0xFFEEEEEE, 0.13f * k);
+              p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(0.44f * k);
+            p.setColor(shirt);
+            c.drawLine(hx, hy - 0.05f * k, sx, sy + 0.05f * k, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(band);
+            c.drawRect(hx - 0.22f * k, hy - 0.1f * k, hx + 0.22f * k, hy, p);
+
+            limb(c, hx, hy, la1, 0.5f * k, la2, 0.5f * k, 0.22f * k, pants, 0xFFEEEEEE, 0.13f * k);
+
+            float hdx = sx + 0.07f * k, hdy = sy - 0.36f * k;
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFF1A1208);
+            c.drawCircle(hdx - 0.04f * k, hdy - 0.03f * k, 0.27f * k, p);
+            p.setColor(SKINTONE);
+            c.drawCircle(hdx + 0.05f * k, hdy + 0.04f * k, 0.22f * k, p);
+            p.setColor(0xFF111111);
+            c.drawCircle(hdx + 0.14f * k, hdy + 0.01f * k, 0.035f * k, p);
+
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setColor(band);
+            p.setStrokeWidth(0.09f * k);
+            c.drawLine(hdx - 0.25f * k, hdy - 0.1f * k, hdx + 0.24f * k, hdy - 0.12f * k, p);
+            p.setStrokeWidth(0.06f * k);
+            float w1 = (float) Math.sin(t * 14f) * 0.1f * k;
+            c.drawLine(hdx - 0.25f * k, hdy - 0.1f * k, hdx - 0.8f * k, hdy - 0.04f * k + w1, p);
+            c.drawLine(hdx - 0.25f * k, hdy - 0.08f * k, hdx - 0.75f * k, hdy + 0.1f * k - w1, p);
+
+            limb(c, sx, sy, aa1, 0.4f * k, aa2, 0.4f * k, 0.16f * k, SKINTONE, SKINTONE, 0.1f * k);
+            c.restore();
+            p.setStyle(Paint.Style.FILL);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            long now = System.nanoTime();
+            float dt = last == 0 ? 0.016f : Math.min(0.033f, (now - last) / 1e9f);
+            last = now;
+            t += dt;
+            if (toastT > 0) toastT -= dt;
+            if (resetT > 0) resetT -= dt;
+            nb = 0;
+            switch (phase) {
+                case PH_INTRO: drawIntro(c, dt); break;
+                case PH_MENU: drawMenu(c, dt); break;
+                case PH_PLAY: drawPlay(c, dt); break;
+                case PH_MISS: drawMissions(c); break;
+                case PH_SHOP: drawShop(c, dt); break;
+                default: drawSettings(c); break;
+            }
+            if (toastT > 0 && phase != PH_INTRO) {
+                p.setTextSize(u * 0.5f);
+                float tw = p.measureText(toast) + u * 1.2f;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xDD000000);
+                c.drawRoundRect(W / 2f - tw / 2f, H - u * 1.5f, W / 2f + tw / 2f, H - u * 0.5f,
+                        u * 0.3f, u * 0.3f, p);
+                txt(c, toast, W / 2f, H - u * 0.85f, u * 0.5f, 0xFFFFFFFF, Paint.Align.CENTER, false);
+            }
+            postInvalidateOnAnimation();
+        }
+
+        void drawIntro(Canvas c, float dt) {
+            intro += dt;
+            float total = 3.2f;
+            if (intro >= total) { phase = PH_MENU; return; }
+            float a = 1f;
+            if (intro < 0.8f) a = intro / 0.8f;
+            else if (intro > total - 0.5f) a = (total - intro) / 0.5f;
+            int al = (int) (255 * Math.max(0f, Math.min(1f, a)));
+
+            c.drawColor(0xFF0B0F1E);
+            float cx = W / 2f, cy = H * 0.32f, rr = u * 0.9f;
+            star(c, cx, cy, rr, 0xFFD0D0D0, intro * 6.28f);
+            p.setAlpha(al);
+
+            p.setFakeBoldText(true);
+            p.setTextAlign(Paint.Align.LEFT);
+            p.setTextSize(u * 1.3f);
+            String s1 = "KAZZ ", s2 = "PROJECT";
+            float w1 = p.measureText(s1), w2 = p.measureText(s2);
+            float x0 = cx - (w1 + w2) / 2f, ty = H * 0.62f;
+            p.setColor(0xFFE53935);
+            p.setAlpha(al);
+            c.drawText(s1, x0, ty, p);
+            p.setColor(0xFFFFFFFF);
+            p.setAlpha(al);
+            c.drawText(s2, x0 + w1, ty, p);
+            p.setFakeBoldText(false);
+
+            float lineW = (w1 + w2) * Math.min(1f, intro / 1.5f);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFE53935);
+            p.setAlpha(al);
+            c.drawRect(cx - lineW / 2f, ty + u * 0.3f, cx + lineW / 2f, ty + u * 0.38f, p);
+
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTextSize(u * 0.45f);
+            p.setColor(0xFFAAAAAA);
+            p.setAlpha(al);
+            c.drawText("presents  -  Ninja Run", cx, ty + u * 1.1f, p);
+            p.setAlpha(255);
+        }
+
+        void drawMenu(Canvas c, float dt) {
+            runPh += dt * 10f;
+            drawBg(c, t * u * 5f);
+            float lx = W * 0.27f;
+            txt(c, "NINJA", lx, u * 2.7f, u * 1.8f, 0xFFFFFFFF, Paint.Align.CENTER, true);
+            txt(c, "RUN", lx, u * 4.4f, u * 1.8f, 0xFFE53935, Paint.Align.CENTER, true);
+            txt(c, "by KAZZ PROJECT", lx, u * 5.15f, u * 0.45f, 0xFFB0B6C8, Paint.Align.CENTER, false);
+            drawHuman(c, lx, groundY, u * 0.8f, runPh, 0, skin, groundY);
+
+            float bx = W * 0.56f, bw = W * 0.36f, bh = u * 1.15f, g = u * 0.22f, y = u * 1.4f;
+            btn(c, "MAIN", B_PLAY, bx, y, bw, bh, 0xFFE53935); y += bh + g;
+            btn(c, "MISI", B_MISS, bx, y, bw, bh, 0xFF1E88E5); y += bh + g;
+            btn(c, "TOKO KARAKTER", B_SHOP, bx, y, bw, bh, 0xFF7B1FA2); y += bh + g;
+            btn(c, "PENGATURAN", B_SET, bx, y, bw, bh, 0xFF546E7A); y += bh + g;
+            btn(c, "KELUAR", B_EXIT, bx, y, bw, bh, 0xFF37474F);
+            coinsTop(c);
+            txt(c, "Rekor: " + best, W - u * 0.5f, u * 1.6f - u * 0.0f, u * 0.0f + u * 0.01f, 0x00000000, Paint.Align.RIGHT, false);
+        }
+
+        void drawPlay(Canvas c, float dt) {
+            if (!paused && !over) {
+                update(dt);
+                runPh += dt * (speed / u) * 1.1f;
+            }
+            drawBg(c, dist);
+            for (int i = 0; i < obs.size(); i++) drawOb(c, obs.get(i));
+
+            int st = sliding ? 2 : (air ? 1 : 0);
+            boolean show = !(inv > 0 && ((int) (t * 14f)) % 2 == 0);
+            if (show) drawHuman(c, px, py, u * 0.75f, runPh, st, skin, groundY);
+
+            for (int i = 0; i < 3; i++) {
+                heart(c, u * 0.7f + i * u * 0.95f, u * 0.75f, u * 0.4f, i < lives ? 0xFFE53935 : 0x55FFFFFF);
+            }
+            txt(c, "Skor: " + (int) (dist / u), u * 0.4f, u * 1.95f, u * 0.6f, 0xFFFFFFFF, Paint.Align.LEFT, true);
+            txt(c, "Rekor: " + best, u * 0.4f, u * 2.6f, u * 0.4f, 0xFFB0B6C8, Paint.Align.LEFT, false);
+            String cs = "" + runCoins;
+            p.setTextSize(u * 0.6f);
+            float tw = p.measureText(cs);
+            txt(c, cs, W - u * 0.5f, u * 0.95f, u * 0.6f, 0xFFFFFFFF, Paint.Align.RIGHT, true);
+            coinIcon(c, W - u * 0.5f - tw - u * 0.4f, u * 0.75f, u * 0.25f);
+
+            if (!over && !paused) {
+                float bx = W / 2f - u * 0.5f, by = u * 0.25f;
+                reg(B_PAUSE, bx, by, u, u);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0x66000000);
+                c.drawRoundRect(bx, by, bx + u, by + u, u * 0.2f, u * 0.2f, p);
+                p.setColor(0xFFFFFFFF);
+                c.drawRect(bx + u * 0.3f, by + u * 0.25f, bx + u * 0.43f, by + u * 0.75f, p);
+                c.drawRect(bx + u * 0.57f, by + u * 0.25f, bx + u * 0.7f, by + u * 0.75f, p);
+            }
+
+            if (!over && !paused && dist < u * 20f) {
+                txt(c, "KIRI = LOMPAT (2x)   |   KANAN = MELUNCUR / JATUH CEPAT",
+                        W / 2f, u * 3.2f, u * 0.45f, 0xCCFFFFFF, Paint.Align.CENTER, true);
+            }
+
+            if (paused) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0x99000000);
+                c.drawRect(0, 0, W, H, p);
+                txt(c, "PAUSE", W / 2f, H * 0.38f, u * 1.2f, 0xFFFFFFFF, Paint.Align.CENTER, true);
+                txt(c, "Ketuk layar untuk lanjut", W / 2f, H * 0.38f + u * 0.9f, u * 0.55f, 0xFFDDDDDD, Paint.Align.CENTER, false);
+                btn(c, "KE MENU", B_MENU, W / 2f - W * 0.15f, u * 6.2f, W * 0.3f, u * 1.1f, 0xFF546E7A);
+            }
+
+            if (over) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xAA000000);
+                c.drawRect(0, 0, W, H, p);
+                p.setColor(0xEE141C3A);
+                c.drawRoundRect(W * 0.25f, u * 1.0f, W * 0.75f, u * 9.0f, u * 0.5f, u * 0.5f, p);
+                txt(c, "GAME OVER", W / 2f, u * 2.5f, u * 1.1f, 0xFFFFFFFF, Paint.Align.CENTER, true);
+                txt(c, "Skor: " + (int) (dist / u), W / 2f, u * 3.8f, u * 0.7f, 0xFFFFFFFF, Paint.Align.CENTER, true);
+                txt(c, "Koin: +" + runCoins + "   (total " + coins + ")", W / 2f, u * 4.7f, u * 0.5f, 0xFFFFC107, Paint.Align.CENTER, false);
+                if (newBest) txt(c, "REKOR BARU!", W / 2f, u * 5.5f, u * 0.55f, 0xFF66BB6A, Paint.Align.CENTER, true);
+                else txt(c, "Rekor: " + best, W / 2f, u * 5.5f, u * 0.5f, 0xFFB0B6C8, Paint.Align.CENTER, false);
+                btn(c, "MAIN LAGI", B_AGAIN, W / 2f - W * 0.17f, u * 6.1f, W * 0.34f, u * 1.1f, 0xFFE53935);
+                btn(c, "MENU", B_MENU, W / 2f - W * 0.17f, u * 7.45f, W * 0.34f, u * 1.1f, 0xFF546E7A);
+            }
+        }
+
+        void drawMissions(Canvas c) {
+            drawBg(c, t * u * 3f);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xCC0A0F22);
+            c.drawRect(0, 0, W, H, p);
+            txt(c, "MISI", W / 2f, u * 1.15f, u * 0.95f, 0xFFFFFFFF, Paint.Align.CENTER, true);
+            btn(c, "< KEMBALI", B_BACK, W * 0.03f, u * 0.3f, u * 3.6f, u * 0.95f, 0xFF37474F);
+            coinsTop(c);
+            float gap = W * 0.03f, cw = (W - 3 * gap) / 2f, ch = u * 2.2f;
+            for (int i = 0; i < 6; i++) {
+                int col = i % 2, row = i / 2;
+                float x = gap + col * (cw + gap), y = u * 1.7f + row * (ch + u * 0.25f);
+                int pg = prog(i);
+                boolean done = pg >= M_TARGET[i];
+                boolean cl = (claimed & (1 << i)) != 0;
+                reg(20 + i, x, y, cw, ch);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xFF1E2A4F);
+                c.drawRoundRect(x, y, x + cw, y + ch, u * 0.25f, u * 0.25f, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(u * 0.06f);
+                p.setColor((done && !cl) ? 0xFF43A047 : 0x44FFFFFF);
+                c.drawRoundRect(x, y, x + cw, y + ch, u * 0.25f, u * 0.25f, p);
+                p.setStyle(Paint.Style.FILL);
+                txt(c, M_NAME[i], x + u * 0.3f, y + u * 0.7f, u * 0.5f, 0xFFFFFFFF, Paint.Align.LEFT, true);
+                float bw = cw - u * 0.6f;
+                p.setColor(0xFF0F1630);
+                c.drawRoundRect(x + u * 0.3f, y + u * 1.0f, x + u * 0.3f + bw, y + u * 1.3f, u * 0.15f, u * 0.15f, p);
+                float f = Math.min(1f, pg / (float) M_TARGET[i]);
+                if (f > 0.02f) {
+                    p.setColor(done ? 0xFF43A047 : 0xFFFFC107);
+                    c.drawRoundRect(x + u * 0.3f, y + u * 1.0f, x + u * 0.3f + bw * f, y + u * 1.3f, u * 0.15f, u * 0.15f, p);
+                }
+                txt(c, Math.min(pg, M_TARGET[i]) + " / " + M_TARGET[i], x + cw - u * 0.3f, y + u * 0.7f, u * 0.42f, 0xFFB0B6C8, Paint.Align.RIGHT, false);
+                txt(c, "Hadiah: +" + M_REWARD[i] + " koin", x + u * 0.3f, y + u * 1.95f, u * 0.42f, 0xFFFFC107, Paint.Align.LEFT, false);
+                String st = cl ? "Selesai" : (done ? "KLAIM!" : "Belum");
+                int sc = cl ? 0xFF9E9E9E : (done ? 0xFF66BB6A : 0xFF78909C);
+                txt(c, st, x + cw - u * 0.3f, y + u * 1.95f, u * 0.5f, sc, Paint.Align.RIGHT, true);
+            }
+        }
+
+        void drawShop(Canvas c, float dt) {
+            runPh += dt * 9f;
+            drawBg(c, t * u * 3f);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xCC0A0F22);
+            c.drawRect(0, 0, W, H, p);
+            txt(c, "TOKO KARAKTER", W / 2f, u * 1.15f, u * 0.95f, 0xFFFFFFFF, Paint.Align.CENTER, true);
+            btn(c, "< KEMBALI", B_BACK, W * 0.03f, u * 0.3f, u * 3.6f, u * 0.95f, 0xFF37474F);
+            coinsTop(c);
+            float cw = W * 0.2f, gap = W * 0.03f;
+            float x0 = (W - (4 * cw + 3 * gap)) / 2f;
+            for (int i = 0; i < 4; i++) {
+                float x = x0 + i * (cw + gap), y = u * 1.7f, h = u * 6.6f;
+                boolean own = (owned & (1 << i)) != 0;
+                boolean sel = skin == i;
+                reg(30 + i, x, y, cw, h);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xFF1E2A4F);
+                c.drawRoundRect(x, y, x + cw, y + h, u * 0.3f, u * 0.3f, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(sel ? u * 0.1f : u * 0.04f);
+                p.setColor(sel ? 0xFFFFC107 : 0x44FFFFFF);
+                c.drawRoundRect(x, y, x + cw, y + h, u * 0.3f, u * 0.3f, p);
+                p.setStyle(Paint.Style.FILL);
+                txt(c, SKIN_NAME[i], x + cw / 2f, y + u * 0.9f, u * 0.6f, 0xFFFFFFFF, Paint.Align.CENTER, true);
+                drawHuman(c, x + cw / 2f, y + u * 5.0f, u * 0.8f, runPh, 0, i, y + u * 5.0f);
+                String st = sel ? "DIPAKAI" : (own ? "PAKAI" : SKIN_PRICE[i] + " koin");
+                int col = sel ? 0xFFFFC107 : (own ? 0xFF66BB6A : (coins >= SKIN_PRICE[i] ? 0xFFFFFFFF : 0xFFEF5350));
+                txt(c, st, x + cw / 2f, y + u * 6.1f, u * 0.5f, col, Paint.Align.CENTER, true);
+            }
+        }
+
+        void drawSettings(Canvas c) {
+            drawBg(c, t * u * 3f);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xCC0A0F22);
+            c.drawRect(0, 0, W, H, p);
+            txt(c, "PENGATURAN", W / 2f, u * 1.15f, u * 0.95f, 0xFFFFFFFF, Paint.Align.CENTER, true);
+            float bw = W * 0.5f, bx = W / 2f - bw / 2f, bh = u * 1.2f;
+            btn(c, "SUARA: " + (snd ? "HIDUP" : "MATI"), B_SND, bx, u * 2.2f, bw, bh, snd ? 0xFF2E7D32 : 0xFF616161);
+            btn(c, resetT > 0 ? "YAKIN? KETUK LAGI" : "RESET DATA", B_RESET, bx, u * 3.8f, bw, bh, 0xFFB71C1C);
+            btn(c, "KEMBALI", B_BACK, bx, u * 5.4f, bw, bh, 0xFF37474F);
+            txt(c, "Rekor: " + best + "    Total main: " + games + "    Koin: " + coins,
+                    W / 2f, u * 7.4f, u * 0.5f, 0xFFB0B6C8, Paint.Align.CENTER, false);
+            txt(c, "Ninja Run v2.0  -  KAZZ PROJECT", W / 2f, u * 8.2f, u * 0.5f, 0xFFE53935, Paint.Align.CENTER, true);
+        }
+    }
+            }   
     
